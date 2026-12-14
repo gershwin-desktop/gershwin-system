@@ -19,8 +19,11 @@
 
 export DISPLAY=:0
 
-# Allow non-root users to power off, halt, and reboot the system
-for bin in /sbin/poweroff /sbin/halt /sbin/reboot; do [ -e "$bin" ] && chmod 5755 "$bin"; done
+# Allow non-root users to power off, halt, and reboot the system. Menu's
+# Restart... and Shut Down... run /sbin/shutdown, which is not setuid on
+# NextBSD or FreeBSD. Set at every start, so a package upgrade that resets the
+# mode is repaired by the next login window.
+for bin in /sbin/poweroff /sbin/halt /sbin/reboot /sbin/shutdown; do [ -e "$bin" ] && chmod 5755 "$bin"; done
 
 # Add our fonts path to fontconfig
 export FONTCONFIG_PATH=/System/Library/Preferences
