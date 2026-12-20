@@ -135,9 +135,21 @@ if [ "$(uname -s)" = "NextBSD" ]; then
     #
     # Gated on the kext being installed for the same reason VMware is left out
     # above: if nothing will ever create the node, waiting on it only stalls
-    # boot for the full timeout.
+    # boot for the full timeout. For the same reason the wait also needs the
+    # vc4 node of the device tree to be enabled: a Pi whose config.txt has no
+    # KMS overlay (a Pi 3, or a Pi 4 without nextbsd-vc4-kms-pi4) runs X on
+    # the firmware framebuffer, and waiting there cost every boot 30 seconds.
+    # The node is found through its "vc4" label because it sits at /axi/gpu
+    # on the Pi 5 and at /gpu on the Pi 4; ofwdump prints both single-string
+    # properties quoted on a line of their own.
+    __lw_vc4=$(ofwdump -P vc4 /__symbols__ 2>/dev/null |
+        sed -n "s/^ *'\(\/.*\)'$/\1/p")
+    __lw_vc4_status=$(ofwdump -P status "${__lw_vc4:-/nonexistent}" 2>/dev/null |
+        sed -n "s/^ *'\(.*\)'$/\1/p")
     if [ -d /System/Library/Extensions/VideoCore6KMS.kext ] &&
-       ofwdump -P model / 2>/dev/null | grep -q 'Raspberry Pi'; then
+       ofwdump -P model / 2>/dev/null | grep -q 'Raspberry Pi' &&
+       [ -n "$__lw_vc4" ] &&
+       { [ -z "$__lw_vc4_status" ] || [ "$__lw_vc4_status" = okay ]; }; then
         __lw_t0=$(date +%s)
         for i in $(seq 1 300); do
             # card0 alone is NOT the display. v3d -- the GPU, a separate device
