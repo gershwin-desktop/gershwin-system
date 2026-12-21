@@ -77,7 +77,12 @@ if which Menu >/dev/null 2>&1; then
   # The session bus keeps the desktop's protection from the OOM killer:
   # Menu cannot show any application's menu without it.
   if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] ; then
-    export $(dbus-launch)
+    # NextBSD has no D-Bus package; the session bus is minibus there
+    if [ "$(uname -s)" = "NextBSD" ]; then
+      eval "$(minibus-launch)"
+    else
+      export $(dbus-launch)
+    fi
   fi
 fi
 
