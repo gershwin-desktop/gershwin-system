@@ -91,8 +91,8 @@ fi
 # (LD_PRELOAD) are not exported here: they are native libraries, and a
 # program of another operating system that inherited them (a Linux program
 # on a BSD) would only get errors from its run-time linker. Workspace adds
-# them to each native application it launches, and Terminal to its shells,
-# from /System/Library/Preferences/ToolkitIntegration.plist.
+# them to each native application it launches, from its own
+# ToolkitEnvironment.plist, and the shells of Terminal inherit them.
 
 if [ -e /System/Library/Tools/SudoAskPass ] ; then
   export SUDO_ASKPASS=/System/Library/Tools/SudoAskPass
