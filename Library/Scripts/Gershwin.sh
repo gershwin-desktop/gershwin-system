@@ -154,8 +154,15 @@ fi
 # attempt leaves a zombie child behind and the supervisor burns CPU forever
 # trying to start a program that is not there. A flavor that does not ship
 # gs-crashd is the usual reason for such a name to be missing.
+# The workspace application (the desktop, the Dock and the file viewers) is
+# Workspace unless the user picked another one; WorkspaceApplication.sh
+# documents the setting.  It is exported, so that gershwin-session, Menu and
+# everything else started in the session ask for the same program by the
+# same name instead of assuming Workspace.
+GERSHWIN_WORKSPACE_APP=$(/System/Library/Scripts/WorkspaceApplication.sh)
+export GERSHWIN_WORKSPACE_APP
 GERSHWIN_SESSION_APPS=
-for app in Workspace Menu WindowManager gs-crashd $NETWORKMIDID; do
+for app in "$GERSHWIN_WORKSPACE_APP" Menu WindowManager gs-crashd $NETWORKMIDID; do
   if which "$app" >/dev/null 2>&1; then
     GERSHWIN_SESSION_APPS="$GERSHWIN_SESSION_APPS $app"
   else

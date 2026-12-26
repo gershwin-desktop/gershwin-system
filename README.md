@@ -26,6 +26,22 @@ It is safe to re-run. It installs the supporting packages and enables the servic
 
 Directory Services needs no service for local users: the `nss_gershwin` module reads the user and group plists itself. `dshelper` is enabled by `dscli promote` on a directory server only, and is not enabled here. `rpcbind` is not needed and is not enabled. OpenBSD and Arch Linux are not supported by this script yet.
 
+## Choosing the workspace application
+
+The desktop session (`Library/Scripts/Gershwin.sh`, run by LoginWindow) supervises one workspace application: the program that draws the desktop and the Dock and opens the file viewers. It is `Workspace` unless the user picks another one, such as `WorkspaceNext`:
+
+```sh
+defaults write NSGlobalDomain GershwinWorkspaceApplication WorkspaceNext
+```
+
+Log out and in again for it to take effect. To go back to `Workspace`:
+
+```sh
+defaults delete NSGlobalDomain GershwinWorkspaceApplication
+```
+
+A name that is not installed is ignored and `Workspace` runs. The session exports the choice as `GERSHWIN_WORKSPACE_APP`, which gershwin-session (it keeps the workspace application protected from the out-of-memory killer) and Menu (Log Out) read, so they all mean the same program. `Library/Scripts/WorkspaceApplication.sh` prints the current choice; `gershwin-nested-session` starts the same one.
+
 ## Image based "installation"
 
 There is an _experimental_ way to "install" Gershwin on FreeBSD by using a Gershwin filesystem image which is under 20 MB in size:

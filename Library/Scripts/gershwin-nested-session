@@ -43,7 +43,9 @@ XEPHYR_PID=
 
 MENU=/System/Library/CoreServices/Applications/Menu.app/Menu
 WINDOWMANAGER=/System/Library/CoreServices/Applications/WindowManager.app/WindowManager
-WORKSPACE=/System/Applications/Workspace.app/Workspace
+# The workspace application the watching user picked for their own session
+# (see WorkspaceApplication.sh), so a nested session shows the same desktop.
+WORKSPACE=$(/System/Library/Scripts/WorkspaceApplication.sh)
 GNUSTEP_SH=/System/Library/Makefiles/GNUstep.sh
 DRIVEUI_BUNDLE=/System/Library/Bundles/DriveUI.bundle
 
@@ -371,6 +373,7 @@ start_session()
     export FONTCONFIG_FILE=/System/Library/Preferences/fonts.conf
     export FONTCONFIG_PATH=/System/Library/Preferences
     export PATH=/System/Library/Tools:/usr/local/bin:/usr/bin:/bin
+    export GERSHWIN_WORKSPACE_APP="$7"
     . "$4"
     if command -v dbus-launch >/dev/null 2>&1; then
       eval $(dbus-launch --sh-syntax)
@@ -386,7 +389,7 @@ start_session()
 
   _i=0
   while [ "$_i" -lt 30 ]; do
-    pgrep -u "$SLOT_USER" -x Workspace >/dev/null 2>&1 && break
+    pgrep -u "$SLOT_USER" -x "$WORKSPACE" >/dev/null 2>&1 && break
     sleep 1
     _i=$((_i + 1))
   done
