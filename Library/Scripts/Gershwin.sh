@@ -81,7 +81,17 @@ if which Menu >/dev/null 2>&1; then
     if [ "$(uname -s)" = "NextBSD" ]; then
       eval "$(minibus-launch)"
     else
-      export $(dbus-launch)
+      # pkgsrc's dbus-launch (NetBSD) calls private functions of the real
+      # libdbus, so it cannot start on Gershwin's own libdbus-1, which the
+      # LD_LIBRARY_PATH from GNUstep.sh names first; the session bus is
+      # minibus then as well
+      session_bus=$(dbus-launch 2>/dev/null)
+      if [ -n "$session_bus" ]; then
+        export $session_bus
+      else
+        export $(minibus-launch)
+      fi
+      unset session_bus
     fi
   fi
 fi
