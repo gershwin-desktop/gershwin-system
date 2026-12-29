@@ -107,14 +107,16 @@ if [ "$(uname -s)" = "NextBSD" ]; then
         sleep 2         # let the rest of the HID tree settle, as NVIDIA does
     fi
 
-    # Raspberry Pi 5 / BCM2712. NEITHER branch above fires here, so until now
-    # this machine got no wait at all: the display is an FDT device on
-    # simplebus, not PCI, so `sysctl dev.vgapci` is an unknown oid entirely,
-    # and there is no virtio GPU either.
+    # Device tree boards (Raspberry Pi, Allwinner A64). NEITHER branch above
+    # fires here: the display is an FDT device on simplebus, not PCI, so
+    # `sysctl dev.vgapci` is an unknown oid entirely, and there is no virtio
+    # GPU either.
     #
-    # It needs the wait more than any of them, because vc4 does not come from
-    # the kernel at boot -- it is a kext that kextd autoloads from USERLAND,
-    # which lands very late. Measured on a Pi 500+, by dmesg line:
+    # They need the wait more than any of them, because the display driver
+    # does not come from the kernel at boot -- it is a kext that kextd
+    # autoloads from USERLAND, which lands very late. An A64 without the wait
+    # ran the whole session on scfb, with card0 appearing 7s after X started.
+    # Measured on a Pi 500+, by dmesg line:
     #
     #   623  hms0:  <PixArt USB Optical Mouse>
     #   629  hkbd0: <Pi 500+ Keyboard>
@@ -125,45 +127,64 @@ if [ "$(uname -s)" = "NextBSD" ]; then
     # ~130 lines BEFORE the display. So this branch deliberately waits only for
     # the device node -- by the time it exists the HID tree has long since
     # settled, and the keyboard-and-pointer wait virtio needs would be dead
-    # code here.
+    # code here. The A64 attaches its USB input before the display too.
     #
-    # Detected by the FDT `model`, not a compatible string, and that is not a
-    # style choice: ofwdump prints a MULTI-string property as hex with no ASCII
-    # line, and the root `compatible` is multi-string. Grepping the tree for
-    # "vc6" matches nothing at all. `model` is a single string and prints
-    # readable.
+    # Boards are detected by device tree nodes and the FDT `model`, not by
+    # the root compatible string, and that is not a style choice: ofwdump
+    # prints a MULTI-string property as hex with no ASCII line, and the root
+    # `compatible` is multi-string. Grepping the tree for "vc6" matches
+    # nothing at all. `model` and the display engine's `compatible` are single
+    # strings and print readable.
     #
     # Gated on the kext being installed for the same reason VMware is left out
     # above: if nothing will ever create the node, waiting on it only stalls
     # boot for the full timeout. For the same reason the wait also needs the
-    # vc4 node of the device tree to be enabled: a Pi whose config.txt has no
-    # KMS overlay (a Pi 3, or a Pi 4 without nextbsd-vc4-kms-pi4) runs X on
+    # display node of the device tree to be enabled: a Pi whose config.txt has
+    # no KMS overlay (a Pi 3, or a Pi 4 without nextbsd-vc4-kms-pi4) runs X on
     # the firmware framebuffer, and waiting there cost every boot 30 seconds.
-    # The node is found through its "vc4" label because it sits at /axi/gpu
-    # on the Pi 5 and at /gpu on the Pi 4; ofwdump prints both single-string
-    # properties quoted on a line of their own.
-    __lw_vc4=$(ofwdump -P vc4 /__symbols__ 2>/dev/null |
-        sed -n "s/^ *'\(\/.*\)'$/\1/p")
-    __lw_vc4_status=$(ofwdump -P status "${__lw_vc4:-/nonexistent}" 2>/dev/null |
-        sed -n "s/^ *'\(.*\)'$/\1/p")
+    # Nodes are found through their labels because their paths differ between
+    # chips (vc4 sits at /axi/gpu on the Pi 5 and at /gpu on the Pi 4);
+    # ofwdump prints single-string properties quoted on a line of their own.
+    lw_fdt_string() {
+        ofwdump -P "$1" "$2" 2>/dev/null | sed -n "s/^ *'\(.*\)'$/\1/p"
+    }
+    # Path of the node labelled $1, unless it is missing or disabled.
+    lw_fdt_enabled_node() {
+        __lw_node=$(lw_fdt_string "$1" /__symbols__)
+        [ -n "$__lw_node" ] || return 1
+        case $(lw_fdt_string status "$__lw_node") in
+            ''|okay) printf '%s\n' "$__lw_node" ;;
+            *) return 1 ;;
+        esac
+    }
+
+    # The devinfo name of the display driver this board will get, if any.
+    __lw_display=
     if [ -d /System/Library/Extensions/VideoCore6KMS.kext ] &&
        ofwdump -P model / 2>/dev/null | grep -q 'Raspberry Pi' &&
-       [ -n "$__lw_vc4" ] &&
-       { [ -z "$__lw_vc4_status" ] || [ "$__lw_vc4_status" = okay ]; }; then
+       lw_fdt_enabled_node vc4 >/dev/null; then
+        __lw_display=vc40
+    elif [ -d /System/Library/Extensions/AllwinnerDisplayKMS.kext ] &&
+         __lw_de=$(lw_fdt_enabled_node de) &&
+         [ "$(lw_fdt_string compatible "$__lw_de")" = allwinner,sun50i-a64-display-engine ]; then
+        __lw_display=sun4i_drm0
+    fi
+
+    if [ -n "$__lw_display" ]; then
         __lw_t0=$(date +%s)
         for i in $(seq 1 300); do
             # card0 alone is NOT the display. v3d -- the GPU, a separate device
             # on 2712 -- also registers a DRM device, and DRM minors are handed
             # out in attach order, so card0 is whichever of the two won the
-            # race. Require the vc4 device itself, so this cannot be satisfied
-            # by the render node.
+            # race. Require the display device itself, so this cannot be
+            # satisfied by the render node.
             if [ -e /dev/dri/card0 ] &&
-               devinfo 2>/dev/null | grep -qE '(^| )vc40( |$)'; then
+               devinfo 2>/dev/null | grep -qE "(^| )$__lw_display( |\$)"; then
                 break
             fi
             sleep 0.1
         done            # ~30s cap, then start X regardless
-        logger -t LoginWindow "rpi: waited $(($(date +%s) - __lw_t0))s for vc4 card0 (present=$([ -e /dev/dri/card0 ] && echo yes || echo NO))"
+        logger -t LoginWindow "waited $(($(date +%s) - __lw_t0))s for $__lw_display card0 (present=$([ -e /dev/dri/card0 ] && echo yes || echo NO))"
     fi
 
     # NVIDIA only: card0 existing is not the same as "safe to start X". Starting
