@@ -77,12 +77,12 @@ if [ "$(uname -s)" = Linux ]; then
     # oom_score_adj_min, the floor the unprivileged descendants may later
     # return to. The value is inherited across fork, exec and setuid, so
     # LoginWindow, the Xorg it starts and the user session all get it;
-    # gershwin-session, Gershwin.sh and Workspace raise everything that is
+    # gershwin-session, Gershwin.sh and Filer raise everything that is
     # not the desktop's core back to 0, so the biggest ordinary app is the
     # one that goes. -900 rather than -1000: a core process that itself
     # grows to nearly all of RAM can still be killed.
     echo -900 > /proc/self/oom_score_adj ||
-        lw_warn "could not set oom_score_adj to -900; Xorg, Menu, Workspace and the WindowManager can be killed when memory runs out"
+        lw_warn "could not set oom_score_adj to -900; Xorg, Menu, Filer and the WindowManager can be killed when memory runs out"
 fi
 
 exec LoginWindow

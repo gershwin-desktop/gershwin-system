@@ -379,7 +379,7 @@ start_session()
       eval $(dbus-launch --sh-syntax)
       printf "%s\n" "$DBUS_SESSION_BUS_ADDRESS" > "$3/logs/dbus.txt"
     fi
-    # The GTK/Qt menu modules are not exported, as in Gershwin.sh: Workspace
+    # The GTK/Qt menu modules are not exported, as in Gershwin.sh: Filer
     # adds them to each program it launches.
     "$5" >"$3/logs/menu.log" 2>&1 &
     "$6" >"$3/logs/wm.log" 2>&1 &

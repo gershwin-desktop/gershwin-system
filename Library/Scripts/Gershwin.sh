@@ -108,7 +108,7 @@ fi
 # QT_QPA_PLATFORMTHEME, GIO_EXTRA_MODULES) and the GTK title bar preload
 # (LD_PRELOAD) are not exported here: they are native libraries, and a
 # program of another operating system that inherited them (a Linux program
-# on a BSD) would only get errors from its run-time linker. Workspace adds
+# on a BSD) would only get errors from its run-time linker. Filer adds
 # them to each native application it launches, from its own
 # ToolkitEnvironment.plist, and the shells of Terminal inherit them.
 
@@ -173,10 +173,10 @@ fi
 # trying to start a program that is not there. A flavor that does not ship
 # gs-crashd is the usual reason for such a name to be missing.
 # The workspace application (the desktop, the Dock and the file viewers) is
-# Workspace unless the user picked another one; WorkspaceApplication.sh
+# Filer unless the user picked another one; WorkspaceApplication.sh
 # documents the setting.  It is exported, so that gershwin-session, Menu and
 # everything else started in the session ask for the same program by the
-# same name instead of assuming Workspace.
+# same name instead of assuming Filer.
 GERSHWIN_WORKSPACE_APP=$(/System/Library/Scripts/WorkspaceApplication.sh)
 export GERSHWIN_WORKSPACE_APP
 GERSHWIN_SESSION_APPS=

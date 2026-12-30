@@ -28,19 +28,19 @@ Directory Services needs no service for local users: the `nss_gershwin` module r
 
 ## Choosing the workspace application
 
-The desktop session (`Library/Scripts/Gershwin.sh`, run by LoginWindow) supervises one workspace application: the program that draws the desktop and the Dock and opens the file viewers. It is `Workspace` unless the user picks another one, such as `WorkspaceNext`:
+The desktop session (`Library/Scripts/Gershwin.sh`, run by LoginWindow) supervises one workspace application: the program that draws the desktop and the Dock and opens the file viewers. It is `Filer` unless the user picks another one, such as its predecessor `Workspace`:
 
 ```sh
-defaults write NSGlobalDomain GershwinWorkspaceApplication WorkspaceNext
+defaults write NSGlobalDomain GershwinWorkspaceApplication Workspace
 ```
 
-Log out and in again for it to take effect. To go back to `Workspace`:
+Log out and in again for it to take effect. To go back to `Filer`:
 
 ```sh
 defaults delete NSGlobalDomain GershwinWorkspaceApplication
 ```
 
-A name that is not installed is ignored and `Workspace` runs. The session exports the choice as `GERSHWIN_WORKSPACE_APP`, which gershwin-session (it keeps the workspace application protected from the out-of-memory killer) and Menu (Log Out) read, so they all mean the same program. `Library/Scripts/WorkspaceApplication.sh` prints the current choice; `gershwin-nested-session` starts the same one.
+A name that is not installed is ignored and `Filer` runs. Where `Filer` itself is not installed yet, `Workspace` does. The session exports the choice as `GERSHWIN_WORKSPACE_APP`, which gershwin-session (it keeps the workspace application protected from the out-of-memory killer) and Menu (Log Out) read, so they all mean the same program. `Library/Scripts/WorkspaceApplication.sh` prints the current choice; `gershwin-nested-session` starts the same one.
 
 ## Image based "installation"
 
