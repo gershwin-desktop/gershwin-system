@@ -19,6 +19,14 @@ export PATH=$HOME/Library/Tools:/Local/Library/Tools:/System/Library/Tools/:$PAT
 export FONTCONFIG_PATH=/System/Library/Preferences
 export FONTCONFIG_FILE=$FONTCONFIG_PATH/fonts.conf
 
+# File names are UTF-8. On NetBSD GNUstep takes them for Latin-1 unless it is
+# told otherwise, whatever the locale says, and a name with other letters
+# than ASCII is then shown wrong and written wrong. A value the user set
+# stays.
+if [ "$(uname -s)" = "NetBSD" ]; then
+  export GNUSTEP_STRING_ENCODING="${GNUSTEP_STRING_ENCODING:-NSUTF8StringEncoding}"
+fi
+
 # Indicate Gershwin Desktop to tools like Fastfetch
 export XDG_CURRENT_DESKTOP="Gershwin"
 
