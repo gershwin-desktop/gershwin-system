@@ -87,7 +87,8 @@ if which Menu >/dev/null 2>&1; then
   if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] ; then
     # NextBSD has no D-Bus package; the session bus is minibus there
     if [ "$(uname -s)" = "NextBSD" ]; then
-      eval "$(minibus-launch)"
+      # minibus-launch prints no "export", and every program needs the address
+      export $(minibus-launch)
     else
       # pkgsrc's dbus-launch (NetBSD) calls private functions of the real
       # libdbus, so it cannot start on Gershwin's own libdbus-1, which the
