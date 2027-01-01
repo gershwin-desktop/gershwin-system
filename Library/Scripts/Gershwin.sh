@@ -19,6 +19,14 @@ export PATH=$HOME/Library/Tools:/Local/Library/Tools:/System/Library/Tools/:$PAT
 export FONTCONFIG_PATH=/System/Library/Preferences
 export FONTCONFIG_FILE=$FONTCONFIG_PATH/fonts.conf
 
+# A system may come without any cursor theme, and X then shows its cursor
+# font, which has one size only and so ignores the scale factor. libXcursor
+# does not search /System, and XCURSOR_PATH replaces its built-in list, so the
+# usual places are named again for themes installed there. What the user set
+# stays.
+export XCURSOR_PATH="${XCURSOR_PATH:-$HOME/.local/share/icons:$HOME/.icons:/System/Library/Icons:/usr/local/share/icons:/usr/pkg/share/icons:/usr/share/icons:/usr/share/pixmaps:/usr/X11R6/lib/X11/icons}"
+export XCURSOR_THEME="${XCURSOR_THEME:-Gershwin}"
+
 # File names are UTF-8. On NetBSD GNUstep takes them for Latin-1 unless it is
 # told otherwise, whatever the locale says, and a name with other letters
 # than ASCII is then shown wrong and written wrong. A value the user set
